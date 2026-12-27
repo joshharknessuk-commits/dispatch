@@ -12,6 +12,17 @@ You're building the sequential reference that every future execution strategy mu
 
 Read [Functions](https://doc.rust-lang.org/book/ch03-03-how-functions-work.html) and [Control Flow](https://doc.rust-lang.org/book/ch03-05-control-flow.html) in *The Rust Programming Language*. Focus on return expressions, early returns and ranges.
 
+## Where to work
+
+Work inside the existing Dispatch project, in the folder containing `Cargo.toml`. Run Cargo commands from there. You need no new dependencies or project.
+
+| File | Your change |
+| --- | --- |
+| `src/jobs.rs` | Create this file to declare the prime search module. |
+| `src/jobs/primes.rs` | Create the folder and file. Write the two functions and their tests here. |
+| `src/cli.rs` | Keep `get_job_id()` and add `get_upper_limit()` for the second prompt. |
+| `src/main.rs` | Keep the welcome message and ID check. Replace the simulated job with one timed prime search. |
+
 ## 1. Predict before running · 5 min
 
 ```rust
@@ -26,7 +37,7 @@ fn main() {
 }
 ```
 
-Which three lines print? What changes if you replace `2..5` with `2..=5`? Why would a semicolon after `== 0` break the function?
+This is a reading exercise. Leave your existing `main()` in place. Which three lines print? What changes if you replace `2..5` with `2..=5`? Why would a semicolon after `== 0` break the function?
 
 <details>
 <summary>Check your prediction</summary>
@@ -37,7 +48,7 @@ The lines are `2 false`, `3 true` and `4 false`. The inclusive range adds `5 fal
 
 ## 2. Build the machine · 15 min
 
-Create `src/jobs.rs` with `pub mod primes;` and `src/jobs/primes.rs` for the computation. Declare `mod jobs;` once at the top of `src/main.rs`. If you already have `src/jobs/mod.rs`, put the declaration there instead of creating `src/jobs.rs`.
+Create `src/jobs.rs` with `pub mod primes;` and `src/jobs/primes.rs` for the computation. Declare `mod jobs;` once at the top of `src/main.rs`. Keep the existing `mod cli;` declaration.
 
 Start with this signature in `primes.rs`.
 
@@ -107,9 +118,31 @@ Run `cargo test`. Inside the same file you can call the function by its short na
 
 ## 4. Connect job 1 · 10 min
 
-If your CLI already asks for a job ID, keep that code. In the branch for job 1, ask for an upper limit using the same input and parsing pattern. For this exercise use limits from 0 to 20,000. Reject invalid input before starting the timer.
+### In `src/main.rs`
 
-If your copy of `main.rs` still subtracts simulated time from `remaining_duration`, start with `let limit: u64 = 100;` and call the new job directly in place of the simulation. Add interactive input after the count works.
+1. Keep `job_id = 1`, the welcome message, `get_job_id()` and the existing ID check. Fix the typo in the invalid ID message. Keep the early `return;` for unknown IDs.
+2. Change `Process_CSV` to `Prime Search`. Remove the old variables from `estimated_duration` through `unused_time`, including priority and retry count for this exercise.
+3. Replace the old `//Job summary` and everything below it inside `main()`, including the subtraction and unused capacity output. Put the new job **after** the ID check. Only a valid ID reaches this point.
+4. Print the job name and start with `let limit: u64 = 100;`. Call `jobs::primes::count_primes(limit)` and print the returned count. Expect 25.
+
+### In `src/cli.rs`
+
+Change the existing prompt from `Input Job Name` to `Input Job ID`. Add `pub fn get_upper_limit() -> u64` alongside `get_job_id()`. Read a fresh line for each attempt. Accept 0 through 20,000 inclusive. The cap keeps the first algorithm quick to try.
+
+Your current `.parse().unwrap()` panics on text. For the new prompt, use a loop and try this pattern inside it. Here `input` is the string you just read.
+
+```rust
+if let Ok(value) = input.trim().parse::<u64>() {
+    if value <= 20_000 {
+        return value;
+    }
+}
+println!("Enter a whole number from 0 to 20000.");
+```
+
+`if let Ok(value)` runs the inner block only if parsing succeeded. Create the empty input string inside the loop so an invalid entry doesn't carry over. As a stretch goal, make the ID prompt handle text too.
+
+Back in `main.rs`, replace the fixed 100 with `let limit = cli::get_upper_limit();`. Check that ID 2 exits before the second prompt. For ID 1, try `abc`, then `20001`, then `100` in the same run. Only the last entry should start the computation.
 
 Aim for this terminal interaction.
 
@@ -128,7 +161,7 @@ There is no sleep and no estimated duration. The job finishes when the function 
 
 ## 5. Measure your first throughput figure · 10 min
 
-Put `use std::time::Instant;` at the top of `main.rs`. In the job branch, replace the existing call with this timed call. Run the computation only once per measurement.
+Put `use std::time::Instant;` at the top of `main.rs`. After the ID check and upper-limit prompt, replace the existing call with this timed call. Run the computation only once per measurement.
 
 ```rust
 let start = Instant::now();
@@ -177,6 +210,6 @@ The rates are 500,000 and 250,000 candidates/s. Elapsed time quadrupled. Both 10
 - Run `cargo fmt`, `cargo test` and `cargo run --release`.
 - Confirm the reference counts and record your two measured rates.
 - Sketch the three numbers you would display in React and label their units.
-- Bring your two functions, the job 1 branch and the measurements to review.
+- Bring your two functions, the job 1 code and the measurements to review.
 
 **Lesson 4** will split the same workload into batches. We'll check that no candidate is lost or counted twice, then measure how much the slowest batch differs from the fastest. Keep today's algorithm unchanged for that comparison.

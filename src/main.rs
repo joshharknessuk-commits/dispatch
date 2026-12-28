@@ -1,10 +1,10 @@
+//Dispatch Main script
+
+//imports
 mod cli;
+mod jobs;
 
 fn main() {
-    // call modules
-    //cli 
-
-
     //intialise job
     let job_id: u64 = 1;
     let job_name: &str = "Process_CSV";
@@ -35,7 +35,7 @@ fn main() {
     }
 
 
-    //Job summary
+    //Print Job summary
     println!(
     "Job initialising:
     Job ID: {job_id}
